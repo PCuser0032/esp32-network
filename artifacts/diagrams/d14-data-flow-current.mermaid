@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    participant HUB as Концентратор (ESP32)
+    participant NODE as Узел #01 (ESP32)
+    participant PARSER as Парсер (сервер)
+    participant DB as SQLite (iot.db)
+
+    loop Каждые 60 секунд (POLL_INTERVAL, ТЗ)
+        HUB->>NODE: ESP-NOW: "REQ"
+        NODE->>NODE: Mock-данные temp/hum, timestamp = 0 (нет RTC)
+        NODE-->>HUB: ESP-NOW: "TLM 01 sensors 0 v1 25.5 61.8"
+        HUB->>HUB: sendUartFrame(): CRC-16/CCITT-FALSE от [LEN]+[PAYLOAD]
+        HUB->>PARSER: UART (115200): AA | LEN | PAYLOAD | CRC16 | 55
+
+        PARSER->>PARSER: FrameParser: границы кадра, стоп-байт, проверка CRC
+        Note over PARSER: CRC не сошлась -> BAD_UART_CRC + audit_log, кадр отброшен
+
+        PARSER->>PARSER: parse_tlm: конвейер валидации §4.1
+        Note over PARSER: MALFORMED / UNKNOWN_HEADER / UNKNOWN_TOPIC / UNKNOWN_DEVICE / SCHEMA_MISMATCH / TYPE_ERROR -> сброс + audit_log
+
+        PARSER->>DB: UPSERT devices: status='online', last_seen_at=NOW()
+        PARSER->>DB: INSERT telemetry (payload JSON + raw_string)
+        DB-->>PARSER: Лог "[+] DB Save OK"
+    end
+
+    loop Каждые 30 секунд (maintenance_thread)
+        PARSER->>DB: set_devices_offline(120 с)
+        Note over DB: Нет данных дольше 120 с -> status='offline'
+        PARSER->>DB: fail_stale_commands(30 с)
+        Note over DB: Команды pending/sent старше 30 с -> status='failed'
+    end

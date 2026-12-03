@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor OP as Оператор (терминал)
+    participant PARSER as Парсер (сервер)
+    participant DB as SQLite (commands)
+    participant HUB as Концентратор (ESP32)
+    participant NODE as Узел #01 (ESP32)
+
+    OP->>PARSER: TCP 65432: "CMD 01 101 led 2000" (send_cmd.py)
+    PARSER->>PARSER: parse_cmd: формат CMD <DEV_ID> <CMD_ID> <TYPE> <ARG>
+    Note over PARSER: Ошибка формата -> CMD_REJECTED + audit_log, устройства нет -> CMD_UNKNOWN_DEVICE
+
+    PARSER->>DB: INSERT commands (status='pending')
+    PARSER->>HUB: UART: AA | LEN | CMD... | CRC16 | 55
+    PARSER->>DB: UPDATE commands SET status='sent'
+    PARSER-->>OP: Лог "[>>>] Отправлено в порт"
+
+    HUB->>HUB: Приём: поиск 0xAA, длина, стоп-байт 0x55, проверка CRC
+    Note over HUB: CRC не совпала -> кадр отброшен, ERR в UART-логе хаба
+    HUB->>NODE: ESP-NOW: "CMD 01 101 led 2000"
+
+    alt DEV_ID == "01" и тип "led"
+        NODE->>NODE: LED ON сразу, таймер ledStartTime (неблокирующе)
+        NODE-->>HUB: ESP-NOW: "ACK 01 101 OK"
+    else DEV_ID != "01"
+        Note over NODE: Команда игнорируется (IGNORED)
+    else Неизвестный тип команды
+        NODE-->>HUB: ESP-NOW: "ACK 01 101 FAIL"
+    end
+
+    HUB->>PARSER: UART: фрейм с "ACK 01 101 OK"
+    PARSER->>PARSER: parse_ack: 4 поля, статус OK | FAIL
+    PARSER->>DB: UPDATE commands SET status='ack' (для pending/sent)
+    PARSER-->>OP: Лог "[<<<] Получен ACK: 01 101 OK"
+
+    Note over NODE: В loop(): через ledDuration мс светодиод выключается
+    Note over PARSER,DB: ACK не пришёл за CMD_ACK_TIMEOUT=30 с -> maintenance: status='failed'

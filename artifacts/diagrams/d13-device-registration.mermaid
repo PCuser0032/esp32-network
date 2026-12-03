@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    participant NODE as Новый узел #02 (ESP32)
+    participant HUB as Концентратор (ESP32)
+    participant PARSER as Парсер (сервер)
+    participant DB as SQLite (devices/audit_log)
+
+    Note over NODE,HUB: Предусловие (вручную, при подготовке прошивок):
+    Note over HUB: MAC узла вписан в nodeMac[] (master/main.cpp), esp_now_add_peer() в setup()
+    Note over NODE: MAC хаба вписан в hubMac[] (slave/main.cpp) — обе прошивки пересобраны
+
+    HUB->>NODE: ESP-NOW: "REQ" (раз в 60 с)
+    NODE-->>HUB: ESP-NOW: "TLM 02 sensors 0 v1 24.1 55.3"
+    HUB->>PARSER: UART: AA | LEN | TLM... | CRC16 | 55
+
+    PARSER->>PARSER: parse_tlm: topic 'sensors' есть в whitelist (topic_mappings)
+    PARSER->>DB: device_exists('02') -> false
+
+    alt AUTO_REGISTER_DEVICES = 1 (по умолчанию)
+        PARSER->>DB: register_device: INSERT devices('02', status='offline')
+        PARSER->>DB: audit: 'DEVICE_AUTO_REGISTERED' ('02')
+        PARSER->>DB: set_device_schema('02', 'v1') — приём версии схемы от устройства
+        PARSER->>DB: INSERT telemetry (JSON payload)
+        PARSER->>DB: UPSERT devices: status='online', last_seen_at=NOW()
+    else AUTO_REGISTER_DEVICES = 0 (строгий режим)
+        PARSER->>DB: audit: 'UNKNOWN_DEVICE' ('02')
+        Note over PARSER: Пакет отброшен — устройство нужно завести в таблицу devices заранее
+    end
