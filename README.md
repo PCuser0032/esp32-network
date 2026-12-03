@@ -63,6 +63,7 @@ esp32-network/
 1. **[Техническое задание](./artifacts/docs/technical-specification-source.md)** — исходные требования.
 2. **[Архитектурная концепция](./artifacts/docs/architecture-and-design.md)** — детальное описание архитектуры и алгоритмов.
 3. **[Спецификация протокола](./artifacts/docs/protocol-specification.md)** — контракт обмена данными (форматы строк, UART-фрейминг).
+4. **[Руководство по развёртыванию](./artifacts/docs/deployment-guide.md)** — подготовка к развёртыванию, развёртывание и проверка работы системы.
 
 **Отчеты об испытаниях (`artifacts/reports/`):**
 
