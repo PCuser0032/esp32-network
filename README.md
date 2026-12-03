@@ -112,28 +112,82 @@ _В первом терминале вы увидите отправку и по
 
 ### 4. Прошивка ESP32 (PlatformIO)
 
-Проект собирается в PlatformIO (конфигурация — `platformio.ini` в корне, два окружения: `master` и `slave`).
+Проект собирается в PlatformIO (конфигурация — `platformio.ini` в корне). В проекте два окружения: `master` (концентратор) и `slave` (узел).
+
+#### 4.1. Сборка прошивок
+
+`pio run` собирает **все** окружения сразу; для выборочной сборки используется флаг `-e`:
+
+```powershell
+pio run                 # сборка ВСЕХ окружений (master + slave)
+pio run -e master       # сборка только концентратора
+pio run -e slave        # сборка только узла
+```
+
+Готовые прошивки: `.pio/build/master/firmware.bin` и `.pio/build/slave/firmware.bin` (папка `.pio/` в git не хранится).
+
+#### 4.2. Обнаружение портов
+
+```powershell
+pio device list
+```
+
+Команда выводит все COM-порты с описанием чипа (например, `CP210x USB to UART Bridge`, `CH340`, `CH9102`). Чтобы понять, где какая плата: подключайте их **по одной** и фиксируйте порт, либо ориентируйтесь на VID/PID (CP210x — `10C4:EA60`, CH340 — `1A86:7523`, CH9102 — `1A86:55D4`).
+
+⚠️ Номер порта не постоянен: он меняется между USB-розетками и после перезагрузки ПК. Перед каждой загрузкой проверяйте `pio device list`.
+
+Порт задаётся одним из способов (в порядке приоритета):
+
+1. флагом команды — `--upload-port COM5` (рекомендуется);
+2. локально в `platformio.ini` — `upload_port = COM5` в нужном `[env:...]` (в git не коммитить);
+3. переменной окружения `PLATFORMIO_UPLOAD_PORT`.
+
+Без явного указания порт выбирается автоматически — при двух подключённых платах результат непредсказуем, поэтому **всегда указывайте порт явно**.
+
+#### 4.3. Шаблоны команд
+
+Условные обозначения: `<ENV>` — `master` или `slave`; `<COM_PORT>` — порт из `pio device list`.
+
+```powershell
+pio run                                              # сборка всех окружений
+pio run -e <ENV>                                     # выборочная сборка
+pio run -e <ENV> -t upload --upload-port <COM_PORT>  # загрузка прошивки на плату
+pio device monitor -p <COM_PORT> -b 115200           # монитор порта (выход — Ctrl+C)
+pio run -e <ENV> -t clean                            # очистка сборки окружения
+```
+
+⚠️ Не запускайте `pio run -t upload` без `-e`: на обнаруженный порт по очереди зальются обе прошивки (вторая перезапишет первую). Загрузка — только выборочно.
+
+#### 4.4. Работа из VS Code (плагин PlatformIO IDE)
+
+- Установите расширение `platformio.platformio-ide` (рекомендация уже есть в `.vscode/extensions.json`); оно использует общий с CLI каталог пакетов.
+- Откройте корень репозитория (папку с `platformio.ini`).
+- В нижней панели статуса: переключатель окружения (`env:master` / `env:slave`) и кнопки **Build (✓)**, **Upload (→)**, **Monitor** — они действуют на выбранное окружение (аналог `-e`).
+- Порт для загрузки выбирается кликом по значку порта в статус-баре (список из `pio device list`).
+- CLI-команды доступны через Ctrl+Shift+P → «PlatformIO: New Terminal» или обычный встроенный терминал.
+
+#### 4.5. Пошаговая прошивка
 
 1. Установите [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html) или расширение PlatformIO IDE для VS Code.
 2. Соберите обе прошивки:
    ```powershell
    pio run -e master -e slave
    ```
-3. Определите COM-порты плат (`pio device list`) и прошейте концентратор:
+3. Прошейте концентратор:
    ```powershell
-   pio run -e master -t upload --upload-port COMx
+   pio run -e master -t upload --upload-port <COM_PORT>
    ```
-4. Узнайте MAC-адрес концентратора:
+4. Узнайте MAC-адрес концентратора (после строки `HUB MAC:` нажмите Ctrl+C):
    ```powershell
-   pio device monitor -e master
+   pio device monitor -p <COM_PORT> -b 115200
    ```
 5. Впишите MAC-адрес в `src/mcu/slave/main.cpp` (массив `hubMac[]`) и прошейте узел:
    ```powershell
-   pio run -e slave -t upload --upload-port COMy
+   pio run -e slave -t upload --upload-port <COM_PORT>
    ```
 6. Подайте питание.
 
-_Важно: COM-порт одновременно занимает только одна программа. Перед прошивкой или запуском `parser.py` закрывайте `pio device monitor` (и наоборот). Порты в `platformio.ini` не хардкодятся — они могут меняться между USB-розетками._
+_Важно: COM-порт одновременно занимает только одна программа. Перед прошивкой или запуском `parser.py` закрывайте монитор порта (и наоборот)._
 
 ### 5. Тесты
 
