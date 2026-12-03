@@ -117,7 +117,7 @@ logs/
 # ============================================================
 # VS Code: игнорируем локальные настройки, но 
 # .vscode/settings.json иногда полезен для команды — решать вам
-.vscode/
+.vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json.example
 

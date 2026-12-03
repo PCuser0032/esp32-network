@@ -2,6 +2,20 @@
 
 Все значимые изменения проекта. Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
 
+## [0.6.0-alpha] - 2026-12-03
+
+Выполнена миграция прошивок с Arduino IDE на PlatformIO.
+
+### Изменено (Changed)
+
+- Прошивки переведены из формата `.ino` (Arduino IDE) в `src/mcu/*/main.cpp` (PlatformIO).
+- Добавлен `platformio.ini` с двумя окружениями (`master`, `slave`) и общей секцией `[env]`; прошивки разведены через `build_src_filter`.
+- Платформа зафиксирована на `espressif32@6.9.0` (ядро Arduino 2.0.17) из-за нестабильности связки PlatformIO + ядро ESP32 на более новых версиях.
+- В колбэки `OnDataRecv` добавлен шлюз совместимости `ESP_ARDUINO_VERSION` (ядро 2.x/3.x); в `slave` добавлен `#include <esp_system.h>` (для `esp_random`).
+- VLA в `master` заменён статическими буферами.
+- README обновлён: раздел прошивки описывает команды PlatformIO и порядок владения COM-портом.
+- Добавлена рекомендация расширения PlatformIO для VS Code (`.vscode/extensions.json`).
+
 ## [0.5.0-alpha] - 2026-12-03
 
 Исправление критических дефектов и приведение серверной части к спецификации v1.1.

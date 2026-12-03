@@ -27,7 +27,7 @@ esp32-network/
 │   ├── backend/             # Python: парсер UART, TCP-сервер, утилита send_cmd
 │   │   └── db/              # Слой абстракции БД (Repository Pattern)
 │   ├── frontend/            # Веб-интерфейс (Streamlit) — в разработке
-│   └── mcu/                 # Прошивки для микроконтроллеров ESP32
+│   └── mcu/                 # Прошивки для ESP32 (сборка PlatformIO)
 │       ├── master/          # Код концентратора (хаба)
 │       └── slave/           # Код конечных устройств (датчиков)
 ├── .gitignore               # Исключения для Git
@@ -38,7 +38,7 @@ esp32-network/
 
 ## 🛠️ Технологический стек
 
-- **Микроконтроллеры:** ESP32-WROOM-32 (C++ / Arduino Framework)
+- **Микроконтроллеры:** ESP32-WROOM-32 (C++ / Arduino Framework; сборка PlatformIO, платформа `espressif32@6.9.0`)
 - **Радиопротокол:** ESP-NOW
 - **Серверная часть:** Python 3.11+ (библиотеки `pyserial`, встроенный `socket`)
 - **База данных:** SQLite (текущая для MVP) / PostgreSQL (целевая с JSONB)
@@ -97,12 +97,30 @@ python send_cmd.py "CMD 01 101 led 2000"
 
 _В первом терминале вы увидите отправку и получение ACK, а на ESP32 загорится светодиод._
 
-### 4. Прошивка ESP32
+### 4. Прошивка ESP32 (PlatformIO)
 
-1. Откройте `src/mcu/master/master.ino` и `src/mcu/slave/slave.ino` в Arduino IDE.
-2. Прошейте концентратор (узнайте его MAC-адрес из Serial Monitor).
-3. Впишите MAC-адрес концентратора в скетч `slave.ino` и прошейте узел.
-4. Подайте питание.
+Проект собирается в PlatformIO (конфигурация — `platformio.ini` в корне, два окружения: `master` и `slave`).
+
+1. Установите [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html) или расширение PlatformIO IDE для VS Code.
+2. Соберите обе прошивки:
+   ```powershell
+   pio run -e master -e slave
+   ```
+3. Определите COM-порты плат (`pio device list`) и прошейте концентратор:
+   ```powershell
+   pio run -e master -t upload --upload-port COMx
+   ```
+4. Узнайте MAC-адрес концентратора:
+   ```powershell
+   pio device monitor -e master
+   ```
+5. Впишите MAC-адрес в `src/mcu/slave/main.cpp` (массив `hubMac[]`) и прошейте узел:
+   ```powershell
+   pio run -e slave -t upload --upload-port COMy
+   ```
+6. Подайте питание.
+
+_Важно: COM-порт одновременно занимает только одна программа. Перед прошивкой или запуском `parser.py` закрывайте `pio device monitor` (и наоборот). Порты в `platformio.ini` не хардкодятся — они могут меняться между USB-розетками._
 
 ---
 

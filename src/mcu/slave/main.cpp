@@ -1,6 +1,11 @@
+// Конечное устройство (Узел): отвечает на REQ телеметрией, выполняет CMD
+// (неблокирующее мигание светодиодом) и подтверждает ACK.
+// Сборка: PlatformIO, окружение [env:slave] (см. platformio.ini).
+#include <Arduino.h>
 #include <esp_now.h>
 #include <WiFi.h>
 #include <esp_mac.h>
+#include <esp_system.h>  // esp_random() — на ядре 2.x не гарантирован через Arduino.h
 
 #define LED_PIN 2  // Встроенный светодиод (GPIO 2)
 
@@ -16,7 +21,16 @@ bool isLedActive = false;
 unsigned long ledStartTime = 0;
 unsigned long ledDuration = 0;
 
+// Колбэк приёма ESP-NOW.
+// Шлюз совместимости: ядро Arduino 3.x передаёт esp_now_recv_info_t,
+// ядро 2.x (платформа espressif32@6.9.0) — MAC-адрес отправителя.
+#if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
 void OnDataRecv(const esp_now_recv_info_t* info, const uint8_t* incomingData, int len) {
+  (void)info;
+#else
+void OnDataRecv(const uint8_t* mac, const uint8_t* incomingData, int len) {
+  (void)mac;
+#endif
   String msg = String((char*)incomingData).substring(0, len);
 
   // 1. Обработка планового запроса телеметрии

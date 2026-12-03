@@ -1,3 +1,6 @@
+// Концентратор (Хаб): плановый опрос узла по ESP-NOW и мост ESP-NOW <-> UART.
+// Сборка: PlatformIO, окружение [env:master] (см. platformio.ini).
+#include <Arduino.h>
 #include <esp_now.h>
 #include <WiFi.h>
 #include <esp_mac.h>
@@ -40,13 +43,14 @@ void sendUartFrame(String payload) {
   }
 
   uint8_t len = payload.length();
-  uint8_t frame[len + 5];
+  // Статические буферы вместо VLA — переносимо и предсказуемо по памяти
+  uint8_t frame[MAX_PAYLOAD_LEN + 5];
+  uint8_t dataToCrc[MAX_PAYLOAD_LEN + 1];
 
   frame[0] = 0xAA;
   frame[1] = len;
   for (int i = 0; i < len; i++) frame[2 + i] = payload[i];
 
-  uint8_t dataToCrc[len + 1];
   dataToCrc[0] = len;
   for (int i = 0; i < len; i++) dataToCrc[1 + i] = payload[i];
 
@@ -58,7 +62,16 @@ void sendUartFrame(String payload) {
   Serial.write(frame, len + 5);
 }
 
+// Колбэк приёма ESP-NOW.
+// Шлюз совместимости: ядро Arduino 3.x передаёт esp_now_recv_info_t,
+// ядро 2.x (платформа espressif32@6.9.0) — MAC-адрес отправителя.
+#if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
 void OnDataRecv(const esp_now_recv_info_t *info, const uint8_t *incomingData, int len) {
+  (void)info;
+#else
+void OnDataRecv(const uint8_t *mac, const uint8_t *incomingData, int len) {
+  (void)mac;
+#endif
   String payload = String((char *)incomingData).substring(0, len);
   sendUartFrame(payload);
 }
