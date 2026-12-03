@@ -2,7 +2,7 @@
 #include <WiFi.h>
 #include <esp_mac.h>
 
-#define LED_PIN 2  // Указываем, что светодиод на GPIO 2
+#define LED_PIN 2  // Встроенный светодиод (GPIO 2)
 
 // MAC-адрес Хаба (замените на свой!)
 uint8_t hubMac[] = { 0x14, 0x33, 0x5C, 0x2F, 0xB8, 0xB8 };
@@ -23,9 +23,14 @@ void OnDataRecv(const esp_now_recv_info_t* info, const uint8_t* incomingData, in
   if (msg == "REQ") {
     float mockTemp = random(200, 300) / 10.0;
     float mockHum = random(400, 700) / 10.0;
-    unsigned long timestamp = millis() / 1000;
 
-    String payload = "TLM " + String(DEVICE_ID) + " " + String(TOPIC) + " " + String(timestamp) + " " + String(SCHEMA) + " " + String(mockTemp, 1) + " " + String(mockHum, 1);
+    // Timestamp: у ESP32 нет источника реального времени (RTC).
+    // По спецификации v1.1 передаём 0 — сервер подставит NOW().
+    unsigned long timestamp = 0;
+
+    String payload = "TLM " + String(DEVICE_ID) + " " + String(TOPIC) + " "
+                     + String(timestamp) + " " + String(SCHEMA) + " "
+                     + String(mockTemp, 1) + " " + String(mockHum, 1);
 
     esp_now_send(hubMac, (uint8_t*)payload.c_str(), payload.length());
     Serial.println("TX: " + payload);
@@ -35,15 +40,23 @@ void OnDataRecv(const esp_now_recv_info_t* info, const uint8_t* incomingData, in
   else if (msg.startsWith("CMD")) {
     Serial.println("RX CMD: " + msg);
 
-    int space1 = msg.indexOf(' ');
-    int space2 = msg.indexOf(' ', space1 + 1);
-    int space3 = msg.indexOf(' ', space2 + 1);
-    int space4 = msg.indexOf(' ', space3 + 1);
+    // Формат: CMD <DEV_ID> <CMD_ID> <CMD_TYPE> <ARG_1> ... <ARG_N>
+    int space1 = msg.indexOf(' ');                    // после "CMD"
+    int space2 = msg.indexOf(' ', space1 + 1);        // после DEV_ID
+    int space3 = msg.indexOf(' ', space2 + 1);        // после CMD_ID
+    int space4 = msg.indexOf(' ', space3 + 1);        // после CMD_TYPE
 
     if (space4 > 0) {
+      String devId = msg.substring(space1 + 1, space2);
       String cmdId = msg.substring(space2 + 1, space3);
       String cmdType = msg.substring(space3 + 1, space4);
       String arg = msg.substring(space4 + 1);
+
+      // Команда адресована другому узлу — игнорируем
+      if (devId != DEVICE_ID) {
+        Serial.println("IGNORED: command for device " + devId);
+        return;
+      }
 
       if (cmdType == "led") {
         // НЕБЛОКИРУЮЩИЙ ЗАПУСК
@@ -58,6 +71,11 @@ void OnDataRecv(const esp_now_recv_info_t* info, const uint8_t* incomingData, in
         String ack = "ACK " + String(DEVICE_ID) + " " + cmdId + " OK";
         esp_now_send(hubMac, (uint8_t*)ack.c_str(), ack.length());
         Serial.println("TX: " + ack);
+      } else {
+        // Неизвестная команда — подтверждаем отказом (спека v1.1: OK | FAIL)
+        String ack = "ACK " + String(DEVICE_ID) + " " + cmdId + " FAIL";
+        esp_now_send(hubMac, (uint8_t*)ack.c_str(), ack.length());
+        Serial.println("TX: " + ack);
       }
     }
   }
@@ -65,6 +83,9 @@ void OnDataRecv(const esp_now_recv_info_t* info, const uint8_t* incomingData, in
 
 void setup() {
   Serial.begin(115200);
+  // Аппаратный ГСЧ ESP32 — разные mock-данные после каждой перезагрузки
+  randomSeed(esp_random());
+
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);  // Изначально выключен
 
@@ -90,6 +111,4 @@ void loop() {
     isLedActive = false;
     Serial.println("Action: LED OFF");
   }
-
-  delay(10);
 }

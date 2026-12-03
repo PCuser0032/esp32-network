@@ -5,11 +5,17 @@
 // MAC-адрес Узла (замените на свой!)
 uint8_t nodeMac[] = { 0x20, 0xE7, 0xC8, 0xAD, 0x0C, 0xC8 };
 
+// ТЗ: концентратор опрашивает контроллеры каждую минуту.
+// Для ускорения отладки временно можно уменьшить (например, 5000).
+const unsigned long POLL_INTERVAL = 60000;
 unsigned long lastPoll = 0;
-const unsigned long POLL_INTERVAL = 5000;
 
-// Буфер для приема команд из UART
-uint8_t rxBuf[260];
+// Максимальная длина полезной нагрузки UART-фрейма (по спецификации v1.1)
+const uint8_t MAX_PAYLOAD_LEN = 250;
+
+// Буфер приема команд из UART.
+// Кадр после 0xAA: 1(LEN) + 250(PAYLOAD) + 2(CRC) + 1(END) = 254 байта.
+uint8_t rxBuf[255];
 int rxIdx = 0;
 bool rxFrame = false;
 
@@ -26,6 +32,13 @@ uint16_t calculateCRC16(const uint8_t *data, size_t length) {
 }
 
 void sendUartFrame(String payload) {
+  // Спека v1.1: при длине > 250 байт отправка не производится, пишется лог
+  if (payload.length() > MAX_PAYLOAD_LEN) {
+    Serial.printf("ERR: payload too long (%d > %d), frame dropped\n",
+                  payload.length(), MAX_PAYLOAD_LEN);
+    return;
+  }
+
   uint8_t len = payload.length();
   uint8_t frame[len + 5];
 
@@ -68,7 +81,7 @@ void setup() {
 }
 
 void loop() {
-  // 1. Плановый опрос
+  // 1. Плановый опрос узла
   if (millis() - lastPoll >= POLL_INTERVAL) {
     lastPoll = millis();
     const char *req = "REQ";
@@ -83,26 +96,51 @@ void loop() {
       rxFrame = true;
       rxIdx = 0;
     } else if (rxFrame) {
+      // Защита от переполнения буфера: некорректный кадр сбрасывается
+      if (rxIdx >= (int)sizeof(rxBuf)) {
+        Serial.println("ERR: UART frame too long, dropped");
+        rxFrame = false;
+        rxIdx = 0;
+        continue;
+      }
+
       rxBuf[rxIdx++] = b;
 
-      // Если мы прочитали хотя бы байт длины
-      if (rxIdx >= 1) {
-        uint8_t payloadLen = rxBuf[0];
+      // rxBuf[0] — байт длины (записан первым после 0xAA)
+      uint8_t payloadLen = rxBuf[0];
 
-        // Длина кадра = 1(LEN) + payloadLen(PAYLOAD) + 2(CRC) + 1(END)
-        if (rxIdx >= payloadLen + 4) {
-          if (rxBuf[rxIdx - 1] == 0x55) {  // Проверка стопового байта
-            // Извлекаем только полезную нагрузку (строку команды)
-            String payloadStr = "";
-            for (int i = 0; i < payloadLen; i++) {
-              payloadStr += (char)rxBuf[1 + i];  // 1 - потому что rxBuf[0] это длина
-            }
-
-            // Отправляем чистую строку по ESP-NOW
-            esp_now_send(nodeMac, (uint8_t *)payloadStr.c_str(), payloadStr.length());
-          }
-          rxFrame = false;  // Сбрасываем флаг приема
+      // Полный кадр после 0xAA: 1(LEN) + payloadLen(PAYLOAD) + 2(CRC) + 1(END)
+      if (rxIdx >= (int)payloadLen + 4) {
+        // Проверка стопового байта на ожидаемой позиции
+        if (rxBuf[payloadLen + 3] != 0x55) {
+          Serial.println("ERR: UART frame missing end byte 0x55");
+          rxFrame = false;
+          continue;
         }
+
+        // Извлекаем принятую контрольную сумму (2 байта перед стоповым)
+        uint16_t receivedCrc = ((uint16_t)rxBuf[payloadLen + 1] << 8) | rxBuf[payloadLen + 2];
+
+        // Пересчитываем CRC от [LEN] + [PAYLOAD]
+        uint16_t calculatedCrc = calculateCRC16(rxBuf, payloadLen + 1);
+
+        if (receivedCrc != calculatedCrc) {
+          Serial.printf("ERR: UART CRC mismatch (got 0x%04X, expected 0x%04X)\n",
+                        receivedCrc, calculatedCrc);
+          rxFrame = false;
+          continue;
+        }
+
+        // Извлекаем полезную нагрузку (строку команды)
+        String payloadStr = "";
+        for (int i = 0; i < payloadLen; i++) {
+          payloadStr += (char)rxBuf[1 + i];
+        }
+
+        // Отправляем чистую строку по ESP-NOW
+        esp_now_send(nodeMac, (uint8_t *)payloadStr.c_str(), payloadStr.length());
+
+        rxFrame = false;  // Кадр обработан
       }
     }
   }
