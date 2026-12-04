@@ -1,0 +1,64 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- D:\Programs\Python314\python.exe
+cachedir: .pytest_cache
+rootdir: D:\PlatformIO\esp32-network
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 52 items
+
+tests/test_config.py::test_load_env_reads_values PASSED                  [  1%]
+tests/test_config.py::test_load_env_does_not_override_existing PASSED    [  3%]
+tests/test_config.py::test_load_env_missing_file_is_noop PASSED          [  5%]
+tests/test_framing.py::test_crc16_known_vector PASSED                    [  7%]
+tests/test_framing.py::test_build_frame_structure PASSED                 [  9%]
+tests/test_framing.py::test_build_frame_accepts_bytes PASSED             [ 11%]
+tests/test_framing.py::test_build_frame_rejects_empty PASSED             [ 13%]
+tests/test_framing.py::test_build_frame_rejects_too_long PASSED          [ 15%]
+tests/test_framing.py::test_round_trip_single_frame PASSED               [ 17%]
+tests/test_framing.py::test_garbage_before_frame_is_skipped PASSED       [ 19%]
+tests/test_framing.py::test_frame_split_across_feeds PASSED              [ 21%]
+tests/test_framing.py::test_multiple_frames_in_one_feed PASSED           [ 23%]
+tests/test_framing.py::test_bad_crc_detected PASSED                      [ 25%]
+tests/test_framing.py::test_bad_end_byte_resyncs_to_next_frame PASSED    [ 26%]
+tests/test_framing.py::test_bad_length_resyncs PASSED                    [ 28%]
+tests/test_framing.py::test_non_ascii_payload_flagged PASSED             [ 30%]
+tests/test_integration.py::test_end_to_end_telemetry PASSED              [ 32%]
+tests/test_integration.py::test_end_to_end_unknown_topic_audited PASSED  [ 34%]
+tests/test_integration.py::test_end_to_end_ack_updates_command PASSED    [ 36%]
+tests/test_integration.py::test_end_to_end_bad_crc_audited PASSED        [ 38%]
+tests/test_protocol.py::test_tlm_happy_path PASSED                       [ 40%]
+tests/test_protocol.py::test_tlm_unix_timestamp_converted PASSED         [ 42%]
+tests/test_protocol.py::test_tlm_unknown_header PASSED                   [ 44%]
+tests/test_protocol.py::test_tlm_unknown_topic PASSED                    [ 46%]
+tests/test_protocol.py::test_tlm_unknown_device PASSED                   [ 48%]
+tests/test_protocol.py::test_tlm_schema_mismatch PASSED                  [ 50%]
+tests/test_protocol.py::test_tlm_first_packet_adopts_schema PASSED       [ 51%]
+tests/test_protocol.py::test_tlm_type_error PASSED                       [ 53%]
+tests/test_protocol.py::test_tlm_empty_field_becomes_null PASSED         [ 55%]
+tests/test_protocol.py::test_tlm_missing_field_becomes_null PASSED       [ 57%]
+tests/test_protocol.py::test_tlm_extra_values_ignored PASSED             [ 59%]
+tests/test_protocol.py::test_ack_happy_path PASSED                       [ 61%]
+tests/test_protocol.py::test_ack_fail_status PASSED                      [ 63%]
+tests/test_protocol.py::test_ack_bad_status PASSED                       [ 65%]
+tests/test_protocol.py::test_ack_malformed PASSED                        [ 67%]
+tests/test_protocol.py::test_cmd_parsing PASSED                          [ 69%]
+tests/test_protocol.py::test_cmd_with_multiword_arg PASSED               [ 71%]
+tests/test_protocol.py::test_cmd_rejects_non_cmd PASSED                  [ 73%]
+tests/test_protocol.py::test_cmd_too_short PASSED                        [ 75%]
+tests/test_repository.py::test_init_seeds_reference_data PASSED          [ 76%]
+tests/test_repository.py::test_field_definitions PASSED                  [ 78%]
+tests/test_repository.py::test_register_and_exists PASSED                [ 80%]
+tests/test_repository.py::test_schema_lifecycle PASSED                   [ 82%]
+tests/test_repository.py::test_save_telemetry_sets_device_online PASSED  [ 84%]
+tests/test_repository.py::test_save_telemetry_adopts_schema_once PASSED  [ 86%]
+tests/test_repository.py::test_offline_detection PASSED                  [ 88%]
+tests/test_repository.py::test_commands_lifecycle PASSED                 [ 90%]
+tests/test_repository.py::test_duplicate_active_command_rejected PASSED  [ 92%]
+tests/test_repository.py::test_completed_cmd_id_reusable PASSED          [ 94%]
+tests/test_repository.py::test_same_cmd_id_on_different_devices_ok PASSED [ 96%]
+tests/test_repository.py::test_stale_commands_fail PASSED                [ 98%]
+tests/test_repository.py::test_audit_log PASSED                          [100%]
+
+- generated xml file: D:\PlatformIO\esp32-network\artifacts\reports\logs\pytest-junit-1.xml -
+============================= 52 passed in 0.82s ==============================
