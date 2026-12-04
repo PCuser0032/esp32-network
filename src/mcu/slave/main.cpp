@@ -39,7 +39,7 @@ void OnDataRecv(const uint8_t* mac, const uint8_t* incomingData, int len) {
     float mockHum = random(400, 700) / 10.0;
 
     // Timestamp: у ESP32 нет источника реального времени (RTC).
-    // По спецификации v1.1 передаём 0 — сервер подставит NOW().
+    // По спецификации протокола передаём 0 — сервер подставит NOW().
     unsigned long timestamp = 0;
 
     String payload = "TLM " + String(DEVICE_ID) + " " + String(TOPIC) + " "
@@ -86,7 +86,7 @@ void OnDataRecv(const uint8_t* mac, const uint8_t* incomingData, int len) {
         esp_now_send(hubMac, (uint8_t*)ack.c_str(), ack.length());
         Serial.println("TX: " + ack);
       } else {
-        // Неизвестная команда — подтверждаем отказом (спека v1.1: OK | FAIL)
+        // Неизвестная команда — подтверждаем отказом (спека: OK | FAIL)
         String ack = "ACK " + String(DEVICE_ID) + " " + cmdId + " FAIL";
         esp_now_send(hubMac, (uint8_t*)ack.c_str(), ack.length());
         Serial.println("TX: " + ack);

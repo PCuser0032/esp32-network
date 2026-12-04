@@ -13,7 +13,7 @@ uint8_t nodeMac[] = { 0x20, 0xE7, 0xC8, 0xAD, 0x0C, 0xC8 };
 const unsigned long POLL_INTERVAL = 60000;
 unsigned long lastPoll = 0;
 
-// Максимальная длина полезной нагрузки UART-фрейма (по спецификации v1.1)
+// Максимальная длина полезной нагрузки UART-фрейма (по спецификации протокола, §3)
 const uint8_t MAX_PAYLOAD_LEN = 250;
 
 // Буфер приема команд из UART.
@@ -35,7 +35,7 @@ uint16_t calculateCRC16(const uint8_t *data, size_t length) {
 }
 
 void sendUartFrame(String payload) {
-  // Спека v1.1: при длине > 250 байт отправка не производится, пишется лог
+  // Спека, §3: при длине > 250 байт отправка не производится, пишется лог
   if (payload.length() > MAX_PAYLOAD_LEN) {
     Serial.printf("ERR: payload too long (%d > %d), frame dropped\n",
                   payload.length(), MAX_PAYLOAD_LEN);

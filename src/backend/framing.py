@@ -1,7 +1,7 @@
 """
 Модуль транспортного уровня: UART-фрейминг.
 
-Формат кадра (спецификация протокола v1.1, раздел 3):
+Формат кадра (спецификация протокола, §3):
     [START_BYTE 0xAA] [LENGTH] [PAYLOAD] [CRC16] [END_BYTE 0x55]
 
 CRC-16/CCITT-FALSE считается от байтов [LENGTH] + [PAYLOAD].
@@ -12,7 +12,7 @@ import struct
 
 START_BYTE = 0xAA
 END_BYTE = 0x55
-MAX_PAYLOAD_LEN = 250  # по спецификации v1.1 (лимит полезной нагрузки ESP-NOW)
+MAX_PAYLOAD_LEN = 250  # по спецификации протокола, §3 (лимит полезной нагрузки ESP-NOW)
 
 
 def calculate_crc16(data: bytes) -> int:

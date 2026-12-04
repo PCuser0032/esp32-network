@@ -1,6 +1,6 @@
 # Тест-план: автоматизированные тесты бэкенда
 
-> Описывает состав, назначение и трассируемость автоматизированных тестов серверной части (`src/backend/`, Python). Прошивки ESP32 автоматическими тестами не покрываются — их проверка описана в [руководстве по развёртыванию](../docs/deployment-guide.md) (полевые испытания, ROADMAP 4.4).
+> Описывает состав, назначение и трассируемость автоматизированных тестов серверной части (`src/backend/`, Python). Прошивки ESP32 автоматическими тестами не покрываются — их проверка описана в [руководстве по развёртыванию](./deployment-guide.md) (полевые испытания, ROADMAP 4.4).
 
 ## 1. Назначение
 
@@ -53,11 +53,11 @@ pytest tests/test_framing.py::test_crc16_known_vector   # один тест
 
 ## 6. Результаты прогонов
 
-- Отчёт о прогоне: [report-backend-tests.md](./report-backend-tests.md)
-- Логи: [pytest-output-1.txt](./logs/pytest-output-1.txt) (консольный вывод), [pytest-junit-1.xml](./logs/pytest-junit-1.xml) (JUnit)
+- Отчёт о прогоне: [report-backend-tests.md](../reports/report-backend-tests.md)
+- Логи: [pytest-output-1.txt](../reports/logs/backend-tests/pytest-output-1.txt) (консольный вывод), [pytest-junit-1.xml](../reports/logs/backend-tests/pytest-junit-1.xml) (JUnit)
 
 ## 7. Связанные документы
 
-- [Руководство по тестированию](../docs/testing-guide.md) — инструкция по работе с тестами.
-- [Руководство по развёртыванию](../docs/deployment-guide.md) — полевые проверки оборудования.
-- [Спецификация протокола v1.2](../docs/protocol-specification.md) — проверяемый контракт.
+- [Руководство по тестированию](./testing-guide.md) — инструкция по работе с тестами.
+- [Руководство по развёртыванию](./deployment-guide.md) — полевые проверки оборудования.
+- [Спецификация протокола v1.2](./protocol-specification.md) — проверяемый контракт.

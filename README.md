@@ -23,7 +23,7 @@ esp32-network/
 │   ├── diagrams/            # Схемы и диаграммы (Mermaid)
 │   ├── docs/                # ТЗ, архитектурная концепция, спецификация протокола
 │   └── reports/             # Отчеты об испытаниях и логи прогонов
-│       └── logs/            # Логи работы устройств и парсеров
+│       └── logs/            # Логи испытаний (stage-1…4, backend-tests)
 ├── sandbox/                 # Песочница для экспериментов и черновиков
 ├── src/                     # Исходный код проекта
 │   ├── backend/             # Python: парсер UART, TCP-сервер, утилита send_cmd
@@ -67,6 +67,7 @@ esp32-network/
 5. **[Работа системы](./artifacts/docs/system-operation.md)** — обнаружение устройств, потоки данных и команд (актуальная реализация).
 6. **[Дизайн подключения устройств (JOIN)](./artifacts/docs/join-pairing-design.md)** — проектный документ: модель идентичности, конфигурация прошивок, протокол v1.3, сценарий добавления устройств.
 7. **[Руководство по тестированию](./artifacts/docs/testing-guide.md)** — запуск тестов, сохранение результатов, добавление новых тестов.
+8. **[Тест-план](./artifacts/docs/test-plan.md)** — состав автоматизированных тестов и трассируемость «требование → тесты».
 
 **Отчеты об испытаниях (`artifacts/reports/`):**
 
@@ -202,7 +203,7 @@ pip install -r src/backend/requirements-dev.txt
 pytest
 ```
 
-Подробности — в [тест-плане](./artifacts/reports/test-plan.md) и [руководстве по тестированию](./artifacts/docs/testing-guide.md); последний отчёт о прогоне — [`artifacts/reports/report-backend-tests.md`](./artifacts/reports/report-backend-tests.md).
+Подробности — в [тест-плане](./artifacts/docs/test-plan.md) и [руководстве по тестированию](./artifacts/docs/testing-guide.md); последний отчёт о прогоне — [`artifacts/reports/report-backend-tests.md`](./artifacts/reports/report-backend-tests.md).
 
 ---
 

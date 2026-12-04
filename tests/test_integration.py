@@ -1,4 +1,12 @@
-"""Интеграционные тесты: UART-фрейминг -> логическая валидация -> репозиторий."""
+"""
+Интеграционные тесты: UART-фрейминг -> логическая валидация -> репозиторий.
+
+Прогоняют реальный конвейер parser.py на синтетических кадрах (без COM-порта
+и оборудования): кадр собирается через framing.build_frame, разбирается
+FrameParser, сообщение обрабатывается process_message и попадает в БД.
+Проверяют сквозные сценарии: сохранение телеметрии, сброс по валидации,
+связывание ACK с журналом команд, фиксацию CRC-ошибок в audit_log.
+"""
 
 import os
 import sys
@@ -14,6 +22,7 @@ from parser import log_frame_error, process_message     # noqa: E402
 
 @pytest.fixture
 def repo():
+    """Свежий in-memory репозиторий с инициализированной схемой и справочниками."""
     r = SQLiteRepository(":memory:")
     r.init_db()
     return r
@@ -29,6 +38,7 @@ def _feed_payload(frame_parser, repo, payload):
 
 
 def test_end_to_end_telemetry(repo):
+    """Валидный TLM проходит весь путь: кадр -> валидация -> telemetry + devices (online, схема принята)."""
     frame_parser = FrameParser()
     _feed_payload(frame_parser, repo, "TLM 01 sensors 0 v1 25.5 61.8")
 
@@ -46,6 +56,7 @@ def test_end_to_end_telemetry(repo):
 
 
 def test_end_to_end_unknown_topic_audited(repo):
+    """Пакет с неизвестным топиком не попадает в telemetry и фиксируется в audit_log (спека §4.1)."""
     frame_parser = FrameParser()
     _feed_payload(frame_parser, repo, "TLM 01 boiler 0 v1 25.5 61.8")
 
@@ -57,6 +68,7 @@ def test_end_to_end_unknown_topic_audited(repo):
 
 
 def test_end_to_end_ack_updates_command(repo):
+    """ACK связывается с командой по паре (device_id, cmd_id) и переводит её в статус ack."""
     repo.register_device("01")
     repo.add_command("101", "01", "led", "2000")
 
@@ -70,6 +82,7 @@ def test_end_to_end_ack_updates_command(repo):
 
 
 def test_end_to_end_bad_crc_audited(repo):
+    """Кадр с повреждённым CRC отбрасывается с инцидентом BAD_UART_CRC в audit_log (спека §3)."""
     frame_parser = FrameParser()
     frame = bytearray(build_frame("TLM 01 sensors 0 v1 25.5 61.8"))
     frame[-2] ^= 0xFF  # портим CRC
