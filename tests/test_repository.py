@@ -106,16 +106,53 @@ def test_offline_detection(repo):
 
 def test_commands_lifecycle(repo):
     repo.register_device("01")
-    repo.add_command("101", "01", "led", "2000")
+    assert repo.add_command("101", "01", "led", "2000") is True
     row = repo.conn.execute(
         "SELECT status FROM commands WHERE proto_cmd_id = '101'"
     ).fetchone()
     assert row["status"] == "pending"
 
-    assert repo.update_command_status("101", "sent") == 1
-    assert repo.update_command_status("101", "ack") == 1
+    assert repo.update_command_status("01", "101", "sent") == 1
+    assert repo.update_command_status("01", "101", "ack") == 1
     # Повторное обновление завершённой команды не проходит
-    assert repo.update_command_status("101", "ack") == 0
+    assert repo.update_command_status("01", "101", "ack") == 0
+
+
+def test_duplicate_active_command_rejected(repo):
+    """C1: повторная команда с той же парой (device_id, cmd_id) отклоняется."""
+    repo.register_device("01")
+    assert repo.add_command("101", "01", "led", "1000") is True
+    assert repo.add_command("101", "01", "led", "3000") is False
+    n = repo.conn.execute(
+        "SELECT COUNT(*) FROM commands WHERE proto_cmd_id = '101'"
+    ).fetchone()[0]
+    assert n == 1
+
+
+def test_completed_cmd_id_reusable(repo):
+    """Завершённый CMD_ID можно использовать повторно — история сохраняется."""
+    repo.register_device("01")
+    repo.add_command("101", "01", "led", "1000")
+    repo.update_command_status("01", "101", "ack")
+    assert repo.add_command("101", "01", "led", "3000") is True
+    n = repo.conn.execute(
+        "SELECT COUNT(*) FROM commands WHERE proto_cmd_id = '101'"
+    ).fetchone()[0]
+    assert n == 2
+
+
+def test_same_cmd_id_on_different_devices_ok(repo):
+    """Один и тот же CMD_ID на разных устройствах — не конфликт (пара)."""
+    repo.register_device("01")
+    repo.register_device("02")
+    assert repo.add_command("101", "01", "led", "1000") is True
+    assert repo.add_command("101", "02", "led", "2000") is True
+    assert repo.update_command_status("02", "101", "ack") == 1
+    row = repo.conn.execute(
+        "SELECT status FROM commands "
+        "WHERE device_id = '01' AND proto_cmd_id = '101'"
+    ).fetchone()
+    assert row["status"] == "pending"  # команда устройства 01 не задета
 
 
 def test_stale_commands_fail(repo):

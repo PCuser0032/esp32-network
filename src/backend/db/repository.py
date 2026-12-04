@@ -56,10 +56,11 @@ class TelemetryRepository(ABC):
 
     @abstractmethod
     def add_command(self, cmd_id: str, device_id: str, cmd_type: str,
-                    arg: str = "") -> None: ...
+                    arg: str = "") -> bool: ...
 
     @abstractmethod
-    def update_command_status(self, cmd_id: str, status: str) -> int: ...
+    def update_command_status(self, device_id: str, cmd_id: str,
+                              status: str) -> int: ...
 
     @abstractmethod
     def set_devices_offline(self, timeout_seconds: int) -> int: ...
@@ -179,6 +180,29 @@ class SQLiteRepository(TelemetryRepository):
         self._add_column_if_missing("devices", "current_schema_version", "TEXT")
         self._add_column_if_missing("telemetry", "schema_version", "TEXT")
         self._add_column_if_missing("telemetry", "raw_string", "TEXT")
+
+        # C1: в старых БД могли остаться активные дубликаты (device_id, proto_cmd_id).
+        # Оставляем последнюю строку каждой пары, более старые активные помечаем failed.
+        self.conn.execute(
+            """
+            UPDATE commands SET status = 'failed', updated_at = ?
+            WHERE status IN ('pending', 'sent')
+              AND id NOT IN (
+                  SELECT MAX(id) FROM commands
+                  WHERE status IN ('pending', 'sent')
+                  GROUP BY device_id, proto_cmd_id
+              )
+            """,
+            (datetime.now().isoformat(),),
+        )
+        # Защита от повторного создания активного дубликата (partial unique index)
+        self.conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_commands_active_cmd
+            ON commands (device_id, proto_cmd_id)
+            WHERE status IN ('pending', 'sent')
+            """
+        )
 
     def _add_column_if_missing(self, table, column, ddl):
         cols = {row["name"] for row in self.conn.execute(f"PRAGMA table_info({table})")}
@@ -309,22 +333,41 @@ class SQLiteRepository(TelemetryRepository):
     # ------------------------------------------------------------
 
     def add_command(self, cmd_id: str, device_id: str, cmd_type: str,
-                    arg: str = "") -> None:
+                    arg: str = "") -> bool:
+        """Добавляет команду в журнал со статусом pending.
+
+        Возвращает False, если для пары (device_id, cmd_id) уже есть
+        незавершённая команда (pending/sent) — дубликат отклоняется.
+        """
         with self._lock, self.conn:
+            active = self.conn.execute(
+                "SELECT 1 FROM commands "
+                "WHERE device_id = ? AND proto_cmd_id = ? "
+                "AND status IN ('pending', 'sent')",
+                (device_id, cmd_id),
+            ).fetchone()
+            if active:
+                return False
             self.conn.execute(
                 "INSERT INTO commands "
                 "(proto_cmd_id, device_id, command_type, arg, status, created_at) "
                 "VALUES (?, ?, ?, ?, 'pending', ?)",
                 (cmd_id, device_id, cmd_type, arg, datetime.now().isoformat()),
             )
+            return True
 
-    def update_command_status(self, cmd_id: str, status: str) -> int:
-        """Обновляет статус незавершённой команды. Возвращает число изменённых строк."""
+    def update_command_status(self, device_id: str, cmd_id: str,
+                              status: str) -> int:
+        """Обновляет статус незавершённой команды пары (device_id, cmd_id).
+
+        Возвращает число изменённых строк.
+        """
         with self._lock, self.conn:
             cur = self.conn.execute(
                 "UPDATE commands SET status = ?, updated_at = ? "
-                "WHERE proto_cmd_id = ? AND status IN ('pending', 'sent')",
-                (status, datetime.now().isoformat(), cmd_id),
+                "WHERE device_id = ? AND proto_cmd_id = ? "
+                "AND status IN ('pending', 'sent')",
+                (status, datetime.now().isoformat(), device_id, cmd_id),
             )
             return cur.rowcount
 

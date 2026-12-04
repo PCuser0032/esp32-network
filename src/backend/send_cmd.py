@@ -11,8 +11,11 @@ import os
 import socket
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from config import load_env  # noqa: E402
+
 TCP_HOST = "127.0.0.1"
-TCP_PORT = int(os.environ.get("TCP_PORT", "65432"))
 
 
 def main():
@@ -26,8 +29,11 @@ def main():
               'Пример: "CMD 01 101 led 2000"')
         sys.exit(1)
 
+    load_env()  # читает .env (не переопределяя переменные окружения)
+    tcp_port = int(os.environ.get("TCP_PORT", "65432"))
+
     try:
-        with socket.create_connection((TCP_HOST, TCP_PORT), timeout=5) as client:
+        with socket.create_connection((TCP_HOST, tcp_port), timeout=5) as client:
             client.sendall(cmd.encode("ascii"))
             print(f"[*] Команда отправлена бэкенду: {cmd}")
     except ConnectionRefusedError:

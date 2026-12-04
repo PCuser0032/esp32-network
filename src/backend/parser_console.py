@@ -16,16 +16,18 @@ import serial
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from config import load_env      # noqa: E402
 from framing import FrameParser  # noqa: E402
-
-SERIAL_PORT = os.environ.get("SERIAL_PORT", "COM4")
-BAUD_RATE = int(os.environ.get("BAUD_RATE", "115200"))
 
 
 def main():
-    print(f"[{datetime.now().strftime('%H:%M:%S')}] Открываю порт {SERIAL_PORT}...")
+    load_env()  # читает .env (не переопределяя переменные окружения)
+    serial_port = os.environ.get("SERIAL_PORT", "COM4")
+    baud_rate = int(os.environ.get("BAUD_RATE", "115200"))
+
+    print(f"[{datetime.now().strftime('%H:%M:%S')}] Открываю порт {serial_port}...")
     try:
-        ser = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=1)
+        ser = serial.Serial(serial_port, baud_rate, timeout=1)
     except Exception as e:
         print(f"Ошибка открытия порта: {e}")
         return

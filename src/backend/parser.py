@@ -22,6 +22,7 @@ import serial
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from config import load_env                         # noqa: E402
 from db.repository import get_repository              # noqa: E402
 from framing import FrameParser, build_frame          # noqa: E402
 from protocol import (                                # noqa: E402
@@ -35,22 +36,8 @@ logger = logging.getLogger("parser")
 
 
 # ==========================================
-# Конфигурация
+# Конфигурация (см. config.load_env)
 # ==========================================
-
-
-def load_env(path=".env"):
-    """Загружает KEY=VALUE из файла (не переопределяя уже заданные переменные)."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                key, _, value = line.partition("=")
-                os.environ.setdefault(key.strip(), value.strip())
-    except FileNotFoundError:
-        pass
 
 
 def setup_logging(log_file=None):
@@ -187,7 +174,7 @@ def process_ack(repo, payload: str):
         return
 
     new_status = "ack" if status == "OK" else "failed"
-    n = repo.update_command_status(cmd_id, new_status)
+    n = repo.update_command_status(dev_id, cmd_id, new_status)
     if n == 0:
         logger.warning("[<<<] ACK на неизвестную/завершённую команду: %s", cmd_id)
     else:
@@ -229,13 +216,18 @@ def send_command(port: SerialPort, repo, cmd_str: str):
         repo.audit("CMD_UNKNOWN_DEVICE", dev_id)
         return
 
-    repo.add_command(cmd_id, dev_id, cmd_type, arg)
+    if not repo.add_command(cmd_id, dev_id, cmd_type, arg):
+        logger.warning(
+            "[>>>] Команда отклонена: CMD_ID %s для устройства %s уже в работе "
+            "(pending/sent) — используйте другой CMD_ID", cmd_id, dev_id)
+        repo.audit("CMD_DUPLICATE", f"{dev_id} {cmd_id}")
+        return
 
     try:
         frame = build_frame(cmd_str)
     except ValueError as e:
         logger.warning("[>>>] Команда не отправлена: %s", e)
-        repo.update_command_status(cmd_id, "failed")
+        repo.update_command_status(dev_id, cmd_id, "failed")
         repo.audit("CMD_TOO_LONG", cmd_str)
         return
 
@@ -243,7 +235,7 @@ def send_command(port: SerialPort, repo, cmd_str: str):
         logger.warning("[>>>] Порт недоступен, команда останется pending: %s", cmd_str)
         return
 
-    repo.update_command_status(cmd_id, "sent")
+    repo.update_command_status(dev_id, cmd_id, "sent")
     logger.info("[>>>] Отправлено в порт: %s", cmd_str)
 
 
