@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Unconfigured: Прошивка, NVS пуст
+
+    Unconfigured --> Joining: Включение питания (LED часто мигает)
+    Joining --> Joining: JOIN broadcast с backoff и джиттером, нет ACK
+    Joining --> Registered: ACK JOIN OK, DEV_ID и hub MAC сохранены в NVS
+
+    Registered --> Registered: Штатная работа, ответы TLM на REQ
+    Registered --> Joining: Нет REQ дольше порога (сбой хаба или смена сети)
+    Registered --> Blocked: Отзыв оператором (PEER_DEL)
+
+    Joining --> Blocked: JOIN FAIL (отказ оператора, реестр полон)
+    Blocked --> Unconfigured: Заводской сброс (удержание кнопки)
+    Registered --> Unconfigured: Заводской сброс (удержание кнопки)

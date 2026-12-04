@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    participant S as Слейв (универсальная прошивка)
+    participant H as Хаб (ESP32)
+    participant P as Парсер (сервер)
+    participant DB as SQLite (devices)
+
+    Note over S: NVS пуст, состояние unconfigured
+    S->>H: ESP-NOW broadcast, payload "JOIN" (MAC в метаданных)
+    H->>H: Окно сопряжения открыто, add_peer(src_mac), запись в NVS
+    H->>P: UART, фрейм "JOIN 20:E7:C8:AD:0C:C8"
+    P->>DB: INSERT devices (mac, status='pending')
+    P->>P: Назначение DEV_ID — следующий свободный номер
+    P->>DB: UPDATE devices SET device_id='02', status='online'
+    P->>H: UART, фрейм "JOIN_ACK 20:E7:C8:AD:0C:C8 02 OK"
+    H->>S: ESP-NOW unicast "ACK 02 JOIN OK" (hub MAC в метаданных)
+    Note over S: DEV_ID=02 и hub MAC сохранены в NVS, LED гаснет
+    H->>S: ESP-NOW "REQ" (раз в 60 с)
+    S->>H: ESP-NOW "TLM 02 sensors 0 v1 24.1 55.3"
