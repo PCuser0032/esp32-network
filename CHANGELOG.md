@@ -32,6 +32,39 @@ _Примечание: дизайн проектный — реализация 
 - Архитектурная концепция: в разделе 3.4 отмечено, что диаграммы `d3`/`d4` описывают целевую архитектуру; актуальные сценарии вынесены в `system-operation.md`.
 - README: добавлена ссылка на новый документ.
 
+## [0.6.3-alpha] - 2026-12-03
+
+Добавлено руководство по подготовке к развёртыванию, развёртыванию и проверке работы системы.
+
+### Добавлено (Added)
+
+- Документ `artifacts/docs/deployment-guide.md`: подготовка, развёртывание, проверка (чек-лист приёмки), диагностика неисправностей.
+
+### Изменено (Changed)
+
+- README: добавлена ссылка на руководство.
+
+## [0.6.2-alpha] - 2026-12-03
+
+Дополнена документация сборки прошивок.
+
+### Изменено (Changed)
+
+- README: раздел «Прошивка ESP32 (PlatformIO)» расширен — полная/выборочная сборка, обнаружение и указание портов, шаблоны команд, работа из VS Code.
+- `platformio.ini`: добавлена секция `[platformio]` с `default_envs = master, slave`.
+
+## [0.6.1-alpha] - 2026-12-03
+
+Актуализирована документация и спецификация протокола.
+
+### Изменено (Changed)
+
+- README: обновлены структура репозитория и быстрый старт (настройка через `.env`), добавлен раздел «Тесты».
+- CHANGELOG: заполнены описания версий 0.1.0–0.3.0.
+- Отчёты об испытаниях: исправлены ссылки на утраченные артефакты `sandbox/`, добавлено историческое примечание.
+- Спецификация протокола: версия v1.2.
+- Архитектурная концепция: добавлена таблица «Статус реализации», отмечена отложенная таблица `device_schema_transitions`.
+
 ## [0.6.0-alpha] - 2026-12-03
 
 Выполнена миграция прошивок с Arduino IDE на PlatformIO.
@@ -75,6 +108,14 @@ _Примечание: дизайн проектный — реализация 
 - Схема БД расширена: `device_types`, `schema_versions`, `topic_mappings`, `commands`, `audit_log`; добавлены индексы и таблица `schema_migrations`.
 - Устройства автоматически переводятся в `offline` по таймауту; команды — в `failed` при отсутствии ACK.
 - `parser.py`: авто-переподключение COM-порта, потокобезопасный доступ к порту (`threading.Lock`).
+
+## [0.4.1-alpha] - 2026-11-10
+
+Обновлена проектная документация и README.
+
+### Изменено (Changed)
+
+- README: уточнены описание проекта, структура репозитория и порядок запуска.
 
 ## [0.4.0-alpha] - 2026-11-10
 
@@ -127,3 +168,22 @@ _Примечание: дизайн проектный — реализация 
 - Mock-датчики (температура/влажность) вместо реального DHT22.
 - Спецификация протокола обмена данными v1.1, архитектурная концепция и диаграммы (Mermaid).
 - Отчет об испытаниях (`artifacts/reports/report-stage-1-mcu.md`) с логами.
+
+---
+
+## Связь версий с коммитами
+
+| Версия | Тег | Коммит |
+|---|---|---|
+| 0.8.0-alpha | `v0.8.0-alpha` | [`3f5c0cd`](https://github.com/PCuser0032/esp32-network/commit/3f5c0cdb2c27d6072afaeab18b4bcae029557ee3) |
+| 0.7.0-alpha | `v0.7.0-alpha` | [`0228922`](https://github.com/PCuser0032/esp32-network/commit/02289223a23fd4c2459cd2e8f073b4ea352559e7) |
+| 0.6.3-alpha | `v0.6.3-alpha` | [`1eb76c7`](https://github.com/PCuser0032/esp32-network/commit/1eb76c72c17fe489306ac995ba62301145c39b02) |
+| 0.6.2-alpha | `v0.6.2-alpha` | [`d7f402f`](https://github.com/PCuser0032/esp32-network/commit/d7f402f45cbc60e71d883a877d70eb26aeeb121d) |
+| 0.6.1-alpha | `v0.6.1-alpha` | [`3941dd3`](https://github.com/PCuser0032/esp32-network/commit/3941dd3f17a9fb0de1acae7d3f37c02943d7d76b) |
+| 0.6.0-alpha | `v0.6.0-alpha` | [`fc8f40b`](https://github.com/PCuser0032/esp32-network/commit/fc8f40b4cf40414d207b38e99d880eab7704ed79) |
+| 0.5.0-alpha | `v0.5.0-alpha` | [`4d38f78`](https://github.com/PCuser0032/esp32-network/commit/4d38f78284fda67b2bcd1e6fb8b42eeba81a504c) |
+| 0.4.1-alpha | `v0.4.1-alpha` | [`401e37c`](https://github.com/PCuser0032/esp32-network/commit/401e37c71c47e757adb72e563ab210a7f092b431) |
+| 0.4.0-alpha | `v0.4.0-alpha` | [`59ab1b4`](https://github.com/PCuser0032/esp32-network/commit/59ab1b45bb4d2e4b4bb1cf928b5b141f23bc2abd) |
+| 0.3.0-alpha | `v0.3.0-alpha` | [`42b03c6`](https://github.com/PCuser0032/esp32-network/commit/42b03c6b420188cbed3d4c75c5d3aecd8663d596) |
+| 0.2.0-alpha | `v0.2.0-alpha` | [`8dd0f2b`](https://github.com/PCuser0032/esp32-network/commit/8dd0f2b1ffaa9e52ca557e331d38ab27f954dc04) |
+| 0.1.0-alpha | `v0.1.0-alpha` | [`aa7f9c3`](https://github.com/PCuser0032/esp32-network/commit/aa7f9c3ba693b2ec0e71b13e6ecfd9e49151a93e) |

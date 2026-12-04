@@ -7,7 +7,6 @@
 Настройка порта: переменная окружения SERIAL_PORT (или файл .env).
 """
 
-import logging
 import os
 import sys
 import time
