@@ -204,6 +204,7 @@ _Примечание: на момент выпуска актуальной б�
 
 | Версия | Тег | Коммит |
 |---|---|---|
+| 0.10.0-alpha | `v0.10.0-alpha` | [`aeed5ea`](https://github.com/PCuser0032/esp32-network/commit/aeed5ea59c6ca6cd5217f9d3c08c6231844c6775) |
 | 0.9.0-alpha | `v0.9.0-alpha` | [`e0e2a50`](https://github.com/PCuser0032/esp32-network/commit/e0e2a504b759fb6c1632c59d37af158dca87a050) |
 | 0.8.0-alpha | `v0.8.0-alpha` | [`3f5c0cd`](https://github.com/PCuser0032/esp32-network/commit/3f5c0cdb2c27d6072afaeab18b4bcae029557ee3) |
 | 0.7.0-alpha | `v0.7.0-alpha` | [`0228922`](https://github.com/PCuser0032/esp32-network/commit/02289223a23fd4c2459cd2e8f073b4ea352559e7) |
